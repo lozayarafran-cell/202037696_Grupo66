@@ -1,19 +1,131 @@
 #Francisco Javier Lozano Yara
 #lenguajes Interpretados
 #===============================================================
-#Script de la Tarea 2 Simulación de Lógica de Control
+#bibliote de la información del sensor
 #===============================================================
 
-while sistema_activo:
-    if temperatura > 130:
-        print("ALERTA CRITICA: Parada de emergencia")
-        sistema_activo = False
-    elif temperatura < 115:
-        print("Estado: Calentando autoclave")
-        temperatura +=2
-    elif temperatura >= 115 and temperatura <= 121:
-        print("Estado: Fase estable de esterilización")
-        temperatura += 1
+mapa_bme680={
+    "0x60":{
+        "register_name": "Configuración de Filtro",
+        "status":True,
+        "calib_val":12,
+        "limit":100
+        },
+    "0x61":{
+        "register_name": "Control de Gas",
+        "status":True,
+        "calib_val":55,
+        "limit":200
+        },
+    "0x62":{
+        "register_name": "Datos de Humedad",
+        "status":False,
+        "calib_val":88,
+        "limit":90
+        }
+}
+
+#================================
+#CONSULTA DE REGISTROS
+#================================
+
+def consultar_registro(direccion):
+    datos = mapa_bme680.get(direccion) 
+
+    if datos is None:
+        print(f"Error: '{direccion}' no existe en el mapa.")
+        print(f"Dierecciones válidas: {','.join(mapa_bme680.keys())}")
+        return False
+
     else:
-        print("Estado: Enfriamiento activo")
-        temperatura -=3
+        print(f"Registro: {direccion}")
+        print(f"{'Nombre:':<10}{datos.get('register_name', 'N/D')}")
+        print(f"{'Estado de activación:':<18} {datos.get('status', 'N/D')}")
+        print(f"{'Valor de Calibración:':<18} {datos.get('calib_val','N/D')}")
+        print(f"{'Límite Operativo:':<18} {datos.get('limit', 'N/D')}\n")
+        return True
+
+#se define un metodo para que muestre lo que esta en la bibioteca
+def mostrar_mapa_completo(): 
+    print("\n" + "=" * 60)
+    print("MAPA DE REGISTROS Sensor BME680 - Protocolo I2C ")
+    print("=" *60)
+    print(f"{'Dirección':<12} {'Nombre':<18} ")
+    print("-"*60)
+    for direccion, datos in mapa_bme680.items():
+        print(f"{direccion:<12} {datos.get('register_name','N/D'):<18}")
+    print("="*60)
+
+
+#=====================
+#CONTROL DE AUTOCLAVE
+#=====================
+
+def control_autoclave():
+
+    temperatura = 100
+    sistema_activo = True
+
+    print("INCIACIANDO CICLO ESTERILIZACIÓN")
+
+    while sistema_activo:
+
+        print(f"Temperatura actual: {temperatura} °C")
+
+        if temperatura > 130:
+            print("ALERTA CRITICA: Parada de emergencia")
+            sistema_activo = False
+
+        elif temperatura < 115:
+            print("Estado: Calentando autoclave")
+            temperatura +=2
+
+        elif temperatura >= 115 and temperatura <= 121:
+            print("Estado: Fase estable de esterilización")
+            temperatura += 1
+
+        else:
+            print("Estado: Enfriamiento activo")
+            temperatura -=3
+
+
+#===========================
+#MENÚ PRINCIPAL
+#===========================
+
+def main():
+
+    print("*" * 60)
+    print("SISTEMA DE MONITOREO AUTOCLAVE + SENSOR BME680")
+    print("*" * 60)
+
+    mostrar_mapa_completo()
+
+    while True:
+
+        print("MENÚ\n")
+        print("1. Consultar registro")
+        print("2. Inicial autoclave")
+        print("3. Salir")
+
+        opcion = input("Seleccione una opción: ")
+
+        if opcion == "1":
+            direccion = input("Ingrese dirección hexadecimal (0x60, 0x61, 0x62): ").strip().lower()
+
+            consultar_registro(direccion)
+
+        elif opcion == "2":
+            control_autoclave()
+
+        elif opcion == "3":
+            print("Sistema Finalizado")
+            break
+
+        else:
+            print("Opción no válida.")        
+
+
+#punto de entrada
+if __name__ == "__main__":
+    main()
